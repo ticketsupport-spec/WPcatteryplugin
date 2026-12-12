@@ -24,6 +24,13 @@ function sanitize_settings( $input ) {
 	foreach ( array( 'name', 'tagline', 'intro' ) as $key ) {
 		$out[ $key ] = sanitize_text_field( $input[ $key ] ?? '' );
 	}
+	if ( isset( $input['custom_css'] ) ) {
+		if ( is_string( $input['custom_css'] ) ) {
+			$out['custom_css'] = strip_tags( $input['custom_css'] );
+		} else {
+			add_settings_error( OPTION, 'custom_css', 'Custom CSS could not be saved. The previous CSS was kept.' );
+		}
+	}
 	foreach ( array( 'primary', 'background', 'text', 'accent' ) as $key ) {
 		$color = sanitize_hex_color( $input[ $key ] ?? '' );
 		if ( $color ) {
@@ -69,7 +76,8 @@ function sanitize_settings( $input ) {
 }
 
 function admin_assets( $hook ) {
-	if ( 'sage_cat_page_sage-settings' !== $hook ) {
+	$screen = get_current_screen();
+	if ( 'sage_cat_page_sage-settings' !== $hook && ! ( in_array( $hook, array( 'post.php', 'post-new.php' ), true ) && $screen && 'sage_cat' === $screen->post_type ) ) {
 		return;
 	}
 	wp_enqueue_media();
@@ -109,7 +117,8 @@ function settings_page() {
 				<?php endforeach; ?>
 				<tr><th scope="row"><label for="sage-border">Image border width (px)</label></th><td><input id="sage-border" type="number" min="0" max="12" name="<?php echo esc_attr( OPTION ); ?>[border]" value="<?php echo esc_attr( $s['border'] ); ?>"></td></tr>
 				<tr><th scope="row"><label for="sage-padding">Padding around images (px)</label></th><td><input id="sage-padding" type="number" min="0" max="40" name="<?php echo esc_attr( OPTION ); ?>[padding]" value="<?php echo esc_attr( $s['padding'] ); ?>"></td></tr>
-				<tr><th scope="row"><label for="sage-fields">Additional kitten fields</label></th><td><textarea class="large-text" id="sage-fields" rows="5" name="<?php echo esc_attr( OPTION ); ?>[extra_fields]"><?php echo esc_textarea( implode( "\n", $s['extra_fields'] ) ); ?></textarea><p class="description">One label per line, for example: Gender, Eye color, Registration. These appear on the cat editor and storefront. Keep a label unchanged to keep using its existing values. Removing a label hides, but does not delete, its saved values.</p></td></tr>
+				<tr><th scope="row"><label for="sage-css">Custom CSS</label></th><td><textarea class="large-text code" id="sage-css" rows="8" name="<?php echo esc_attr( OPTION ); ?>[custom_css]"><?php echo esc_textarea( $s['custom_css'] ); ?></textarea><p class="description">Applied after the plugin's styles on the storefront and selected pages. Enter CSS only, without style tags.</p></td></tr>
+				<tr><th scope="row"><label for="sage-fields">Shared cat information fields</label></th><td><textarea class="large-text" id="sage-fields" rows="5" name="<?php echo esc_attr( OPTION ); ?>[extra_fields]"><?php echo esc_textarea( implode( "\n", $s['extra_fields'] ) ); ?></textarea><p class="description">One label per line, for example: Eye color, Toe count, Paw type. These appear on every cat editor and on the storefront when filled in. Keep a label unchanged to keep using its existing values. Removing a label hides, but does not delete, its saved values.</p></td></tr>
 			</table>
 			<h2>Pages &amp; navigation titles</h2>
 			<p>Edit page content in <a href="<?php echo esc_url( admin_url( 'edit.php?post_type=page' ) ); ?>">Pages</a>. Publish your About Us and Terms of Sale drafts when ready. Select any additional pages here; they use the storefront layout too. Links appear in the order shown below.</p>
@@ -132,6 +141,8 @@ function settings_page() {
 
 function meta_boxes() {
 	add_meta_box( 'sage-profile', 'Cat profile & family', __NAMESPACE__ . '\\cat_fields', 'sage_cat', 'normal', 'high' );
+	remove_meta_box( 'postimagediv', 'sage_cat', 'side' );
+	add_meta_box( 'postimagediv', 'Cat photo', 'post_thumbnail_meta_box', 'sage_cat', 'normal', 'high' );
 	add_meta_box( 'sage-contact', 'Contact details', __NAMESPACE__ . '\\inquiry_details', 'sage_inquiry', 'normal', 'high' );
 }
 add_action( 'add_meta_boxes', __NAMESPACE__ . '\\meta_boxes' );
@@ -139,8 +150,11 @@ add_action( 'add_meta_boxes', __NAMESPACE__ . '\\meta_boxes' );
 function cat_fields( $post ) {
 	wp_nonce_field( 'sage_cat_save', 'sage_cat_nonce' );
 	$fields = array( 'dob' => 'Date of birth', 'color' => 'Color', 'breed' => 'Breed', 'price' => 'Price (include currency)' ) + settings()['extra_fields'];
+	$details = get_post_meta( $post->ID, '_sage:detail-pairs', true );
+	$details = is_array( $details ) ? $details : array();
+	$details[] = array( 'label' => '', 'value' => '' );
 	?>
-	<p>Use the title for the cat's name, the editor for a short description, and Featured image for their photo. Publish the profile to show it on the storefront.</p>
+	<p>Use the title for the cat's name, the editor for an optional short bio, and Cat photo to choose or upload their photo. Publish the profile to show it on the storefront.</p>
 	<table class="form-table" role="presentation">
 		<?php foreach ( array( 'role' => roles(), 'status' => statuses() ) as $key => $choices ) : ?>
 			<tr><th><label for="sage-<?php echo esc_attr( $key ); ?>"><?php echo esc_html( ucfirst( $key ) ); ?></label></th><td><select id="sage-<?php echo esc_attr( $key ); ?>" name="sage[<?php echo esc_attr( $key ); ?>]">
@@ -160,6 +174,21 @@ function cat_fields( $post ) {
 			<tr><th><label for="sage-<?php echo esc_attr( $key ); ?>"><?php echo esc_html( $label ); ?></label></th><td><input class="regular-text" id="sage-<?php echo esc_attr( $key ); ?>" type="<?php echo 'dob' === $key ? 'date' : 'text'; ?>" name="sage[<?php echo esc_attr( $key ); ?>]" value="<?php echo esc_attr( cat_meta( $post->ID, $key ) ); ?>"></td></tr>
 		<?php endforeach; ?>
 	</table>
+	<h3>Information for this cat</h3>
+	<p class="description">Add any other details, such as eye color, toe count, or standard/polydactyl. Clear both boxes to remove a detail. Shared fields can be configured in Appearance &amp; Settings.</p>
+	<div data-sage-details>
+		<input type="hidden" name="sage_details_present" value="1">
+		<div data-sage-detail-rows>
+			<?php foreach ( $details as $detail ) : ?>
+				<p data-sage-detail-row>
+					<input type="text" name="sage_details[label][]" aria-label="Information label" placeholder="Label" value="<?php echo esc_attr( $detail['label'] ); ?>">
+					<input type="text" name="sage_details[value][]" aria-label="Information value" placeholder="Value" value="<?php echo esc_attr( $detail['value'] ); ?>">
+					<button type="button" class="button" data-sage-detail-remove>Remove</button>
+				</p>
+			<?php endforeach; ?>
+		</div>
+		<button type="button" class="button" data-sage-detail-add>Add information</button>
+	</div>
 	<?php
 }
 
@@ -201,8 +230,38 @@ function save_cat( $id ) {
 	foreach ( array_merge( array( 'color', 'breed', 'price' ), array_keys( settings()['extra_fields'] ) ) as $key ) {
 		$clean[ $key ] = sanitize_text_field( $data[ $key ] ?? '' );
 	}
+	if ( isset( $_POST['sage_details_present'] ) ) {
+		$details = isset( $_POST['sage_details'] ) && is_array( $_POST['sage_details'] ) ? wp_unslash( $_POST['sage_details'] ) : array();
+		$labels = $details['label'] ?? array();
+		$values = $details['value'] ?? array();
+		if ( ! is_array( $labels ) || ! is_array( $values ) || count( $labels ) !== count( $values ) ) {
+			cat_save_error( 'Cat profile fields were not saved: check the information fields.' );
+			return;
+		}
+		$clean_details = array();
+		foreach ( $labels as $index => $label ) {
+			$value = $values[ $index ] ?? null;
+			if ( ! is_string( $label ) || ! is_string( $value ) ) {
+				cat_save_error( 'Cat profile fields were not saved: check the information fields.' );
+				return;
+			}
+			$label = sanitize_text_field( $label );
+			$value = sanitize_text_field( $value );
+			if ( '' === $label && '' === $value ) {
+				continue;
+			}
+			if ( '' === $label || '' === $value ) {
+				cat_save_error( 'Cat profile fields were not saved: enter both a label and a value for each detail, or clear both.' );
+				return;
+			}
+			$clean_details[] = array( 'label' => $label, 'value' => $value );
+		}
+	}
 	foreach ( $clean as $key => $value ) {
 		update_post_meta( $id, '_sage_' . $key, wp_slash( $value ) );
+	}
+	if ( isset( $clean_details ) ) {
+		update_post_meta( $id, '_sage:detail-pairs', wp_slash( $clean_details ) );
 	}
 }
 add_action( 'save_post_sage_cat', __NAMESPACE__ . '\\save_cat' );

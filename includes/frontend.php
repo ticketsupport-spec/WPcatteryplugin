@@ -27,6 +27,9 @@ function frontend_assets() {
 	$css .= '--sage-border:' . min( 12, max( 0, (int) $s['border'] ) ) . 'px;';
 	$css .= '--sage-padding:' . min( 40, max( 0, (int) $s['padding'] ) ) . 'px;}';
 	wp_add_inline_style( 'sage-cattery', $css );
+	if ( '' !== $s['custom_css'] ) {
+		wp_add_inline_style( 'sage-cattery', strip_tags( $s['custom_css'] ) );
+	}
 }
 add_action( 'wp_enqueue_scripts', __NAMESPACE__ . '\\frontend_assets' );
 
@@ -86,6 +89,12 @@ function cat_card( $cat, $parent_role = '' ) {
 					}
 					?>
 					<div><dt><?php echo esc_html( $label ); ?></dt><dd><?php echo esc_html( $value ); ?></dd></div>
+				<?php endforeach; ?>
+				<?php
+				$details = get_post_meta( $id, '_sage:detail-pairs', true );
+				foreach ( is_array( $details ) ? $details : array() as $detail ) :
+					?>
+					<div><dt><?php echo esc_html( $detail['label'] ); ?></dt><dd><?php echo esc_html( $detail['value'] ); ?></dd></div>
 				<?php endforeach; ?>
 			</dl>
 			<a class="sage-button sage-button-outline sage-inquire" href="#inquiry" data-cat-id="<?php echo esc_attr( $id ); ?>" aria-label="<?php echo esc_attr( 'Send an inquiry about ' . $name ); ?>">Inquire <span aria-hidden="true">&nearr;</span></a>

@@ -6,15 +6,15 @@ A self-contained WordPress cattery plugin with an elegant sage-green storefront,
 
 1. Copy this directory into `wp-content/plugins/sage-cattery` (or ZIP the directory and upload it under **Plugins > Add New > Upload Plugin**).
 2. Activate **Sage Cattery**. The plugin replaces the site's front page without changing your theme or WordPress Reading settings.
-3. Open **Cattery > Appearance & Settings** to upload a logo and hero image, set the cattery name and introduction, choose four colors, and adjust image borders (0–12px) and padding (0–40px).
-4. Add cats under **Cattery > Add Cat**. Use the title for their name, the editor for their description, and **Featured image** for their portrait. Publish mothers and fathers first, then select them on kitten profiles.
+3. Open **Cattery > Appearance & Settings** to upload a logo and hero image, set the cattery name and introduction, choose colors, adjust image spacing, and optionally add custom CSS.
+4. Add cats under **Cattery > Add Cat**. Use the title for their name, the editor for an optional short bio, and **Cat photo** to choose or upload a portrait. Publish mothers and fathers first, then select them on kitten profiles.
 5. Edit and publish the **About Us** and **Terms of Sale** drafts under **Pages**. Review your own sale terms before publishing; the draft is not legal advice. Existing pages with those titles are reused rather than overwritten.
 
 No separate database, custom tables, or manual SQL setup is needed. Activation initializes the plugin settings and draft pages in your existing WordPress database. Cats and inquiries use WordPress posts and post metadata; settings use WordPress options.
 
 ## Cat profiles & family trees
 
-Profiles include role, availability, date of birth, color, breed, price (free text including currency), and mother/father relationships. Add extra field labels, one per line, in **Appearance & Settings**; they become editable fields on every cat. Removing a label hides its values without deleting them; renaming it creates a new field.
+Profiles include role, availability, date of birth, color, breed, price (free text including currency), and mother/father relationships. Add shared field labels, one per line, in **Appearance & Settings**; they become editable fields on every cat. Removing a shared label hides its values without deleting them; renaming it creates a new field. On an individual cat, use **Information for this cat** to add label/value pairs such as Eye color: Green, Toe count: 24, or Paw type: Polydactyl. Clear both boxes or use Remove to delete a detail.
 
 Published kittens are grouped by their mother/father pair. Parents appear above their offspring with connecting lines and names below the portraits. Kittens without known parents still appear, and parents without listed kittens have their own section. Draft/private cats never appear. Different litters with the same parents share a family group; dates of birth distinguish the kittens.
 
@@ -35,6 +35,8 @@ Before launch, publish a privacy policy in **Settings > Privacy**, describe your
 Create additional WordPress pages, then select them and set their navigation titles under **Cattery > Appearance & Settings**. Publish them to make their links visible. Navigation follows WordPress page order, then title; set the **Order** in the page editor to reorder links. Selected pages use the same cattery layout, with normal WordPress page content and password protection.
 
 The plugin replaces only the front page and selected pages. Other pages, archives, and posts retain your theme. It calls standard WordPress head, body, and footer hooks; theme CSS or other plugins may still need site-specific adjustments. Fonts are system fonts; no external font or image service is required. Add your own licensed photographs through the media library.
+
+Custom CSS in **Appearance & Settings** is loaded after the plugin's CSS on the storefront and selected pages only. Enter CSS without `<style>` tags; it does not apply to other theme pages.
 
 Uncheck **Replace the WordPress front page** to restore your theme's rendering. Deactivating or deleting the plugin retains cats, inquiries, pages, and settings; no customer data is automatically removed.
 
