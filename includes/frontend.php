@@ -97,7 +97,9 @@ function cat_card( $cat, $parent_role = '' ) {
 					<div><dt><?php echo esc_html( $detail['label'] ); ?></dt><dd><?php echo esc_html( $detail['value'] ); ?></dd></div>
 				<?php endforeach; ?>
 			</dl>
-			<a class="sage-button sage-button-outline sage-inquire" href="#inquiry" data-cat-id="<?php echo esc_attr( $id ); ?>" aria-label="<?php echo esc_attr( 'Send an inquiry about ' . $name ); ?>">Inquire <span aria-hidden="true">&nearr;</span></a>
+			<?php if ( ! $parent_role ) : ?>
+				<a class="sage-button sage-button-outline sage-inquire" href="#inquiry" data-cat-id="<?php echo esc_attr( $id ); ?>" aria-label="<?php echo esc_attr( 'Send an inquiry about ' . $name ); ?>">Inquire <span aria-hidden="true">&nearr;</span></a>
+			<?php endif; ?>
 		</div>
 	</article>
 	<?php

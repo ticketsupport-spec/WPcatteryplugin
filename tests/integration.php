@@ -135,6 +135,7 @@ try {
 	SageCattery\cat_card( get_post( $kitten ) );
 	$card = ob_get_clean();
 	expect( str_contains( $card, 'sage-badge-sold' ) && str_contains( $card, '<img' ), 'A sold kitten must retain its photo and show an overlay.' );
+	expect( str_contains( $card, 'sage-inquire' ), 'A kitten must retain its inquiry button.' );
 	expect( str_contains( $card, 'Eye color' ) && str_contains( $card, 'Green' ), 'Extra fields must render.' );
 	expect( str_contains( $card, 'Toe count' ) && str_contains( $card, '24' ) && str_contains( $card, 'Polydactyl' ), 'Per-cat details must render on the profile.' );
 	expect( ! str_contains( $card, '<script>' ) && str_contains( $card, '&lt;script&gt;' ), 'Public profile values must be escaped.' );
@@ -144,6 +145,7 @@ try {
 	SageCattery\cat_card( get_post( $mother ), 'Mother' );
 	$parent_card = ob_get_clean();
 	expect( ! str_contains( $parent_card, 'Date of birth' ) && ! str_contains( $parent_card, '$1,000' ), 'Legacy parent dates of birth and prices must not appear on their cards.' );
+	expect( ! str_contains( $parent_card, 'sage-inquire' ), 'A parent must not have an inquiry button.' );
 	$cats   = array_map( 'get_post', array( $mother, $father, $kitten, $sibling ) );
 	$groups = SageCattery\family_groups( $cats );
 	expect( 1 === count( $groups ) && 2 === count( reset( $groups )['kittens'] ), 'Siblings must share their parent family group.' );
