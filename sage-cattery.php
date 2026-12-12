@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Sage Cattery
  * Description: An elegant cattery storefront with family trees, kitten profiles, and a private inquiry inbox.
- * Version: 1.0.0
+ * Version: 1.0.1
  * Requires at least: 6.5
  * Requires PHP: 8.0
  * Author: Sage Cattery
@@ -14,7 +14,7 @@ namespace SageCattery;
 
 defined( 'ABSPATH' ) || exit;
 
-const VERSION = '1.0.0';
+const VERSION = '1.0.1';
 const OPTION = 'sage_cattery_settings';
 
 require_once __DIR__ . '/includes/admin.php';
@@ -50,7 +50,7 @@ function roles() {
 }
 
 function statuses() {
-	return array( 'available' => 'Available', 'pending' => 'Pending', 'sold' => 'Sold' );
+	return array( 'available' => 'Available', 'pending' => 'Pending', 'sold' => 'Sold', 'unavailable' => 'Unavailable' );
 }
 
 function register_types() {

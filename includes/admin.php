@@ -154,14 +154,14 @@ function cat_fields( $post ) {
 	$details = is_array( $details ) ? $details : array();
 	$details[] = array( 'label' => '', 'value' => '' );
 	?>
-	<p>Use the title for the cat's name, the editor for an optional short bio, and Cat photo to choose or upload their photo. Publish the profile to show it on the storefront.</p>
+	<p>Use the title for the cat's name, the editor for an optional short bio, and Cat photo to choose or upload their photo. Publish the profile to show it on the storefront. Mothers and fathers are unavailable and have no date of birth or price; saving a parent clears those fields.</p>
 	<table class="form-table" role="presentation">
 		<?php foreach ( array( 'role' => roles(), 'status' => statuses() ) as $key => $choices ) : ?>
 			<tr><th><label for="sage-<?php echo esc_attr( $key ); ?>"><?php echo esc_html( ucfirst( $key ) ); ?></label></th><td><select id="sage-<?php echo esc_attr( $key ); ?>" name="sage[<?php echo esc_attr( $key ); ?>]">
 				<?php foreach ( $choices as $value => $label ) : ?>
 					<option value="<?php echo esc_attr( $value ); ?>" <?php selected( cat_meta( $post->ID, $key ) ?: array_key_first( $choices ), $value ); ?>><?php echo esc_html( $label ); ?></option>
 				<?php endforeach; ?>
-			</select></td></tr>
+			</select><?php if ( 'status' === $key ) : ?> <span data-sage-parent-status hidden>Parents are unavailable.</span><?php endif; ?></td></tr>
 		<?php endforeach; ?>
 		<?php foreach ( array( 'mother' => 'Mother', 'father' => 'Father' ) as $key => $label ) : ?>
 			<tr><th><label for="sage-<?php echo esc_attr( $key ); ?>"><?php echo esc_html( $label ); ?></label></th><td><select id="sage-<?php echo esc_attr( $key ); ?>" name="sage[<?php echo esc_attr( $key ); ?>]"><option value="0">Not specified</option>
@@ -171,7 +171,7 @@ function cat_fields( $post ) {
 			</select><p class="description">For kittens. Publish parents with the matching role first.</p></td></tr>
 		<?php endforeach; ?>
 		<?php foreach ( $fields as $key => $label ) : ?>
-			<tr><th><label for="sage-<?php echo esc_attr( $key ); ?>"><?php echo esc_html( $label ); ?></label></th><td><input class="regular-text" id="sage-<?php echo esc_attr( $key ); ?>" type="<?php echo 'dob' === $key ? 'date' : 'text'; ?>" name="sage[<?php echo esc_attr( $key ); ?>]" value="<?php echo esc_attr( cat_meta( $post->ID, $key ) ); ?>"></td></tr>
+			<tr<?php echo in_array( $key, array( 'dob', 'price' ), true ) ? ' data-sage-kitten-field' : ''; ?>><th><label for="sage-<?php echo esc_attr( $key ); ?>"><?php echo esc_html( $label ); ?></label></th><td><input class="regular-text" id="sage-<?php echo esc_attr( $key ); ?>" type="<?php echo 'dob' === $key ? 'date' : 'text'; ?>" name="sage[<?php echo esc_attr( $key ); ?>]" value="<?php echo esc_attr( cat_meta( $post->ID, $key ) ); ?>"></td></tr>
 		<?php endforeach; ?>
 	</table>
 	<h3>Information for this cat</h3>
@@ -205,12 +205,13 @@ function save_cat( $id ) {
 	}
 	$data = isset( $_POST['sage'] ) && is_array( $_POST['sage'] ) ? wp_unslash( $_POST['sage'] ) : array();
 	$role = sanitize_key( $data['role'] ?? '' );
-	$status = sanitize_key( $data['status'] ?? '' );
+	$is_parent = in_array( $role, array( 'mother', 'father' ), true );
+	$status = $is_parent ? 'unavailable' : sanitize_key( $data['status'] ?? '' );
 	if ( ! isset( roles()[ $role ], statuses()[ $status ] ) ) {
 		cat_save_error( 'Cat profile fields were not saved: choose a valid role and status.' );
 		return;
 	}
-	$dob = sanitize_text_field( $data['dob'] ?? '' );
+	$dob = $is_parent ? '' : sanitize_text_field( $data['dob'] ?? '' );
 	if ( $dob ) {
 		$date = \DateTimeImmutable::createFromFormat( '!Y-m-d', $dob );
 		if ( ! $date || $date->format( 'Y-m-d' ) !== $dob ) {
@@ -228,7 +229,7 @@ function save_cat( $id ) {
 		$clean[ $key ] = $parent;
 	}
 	foreach ( array_merge( array( 'color', 'breed', 'price' ), array_keys( settings()['extra_fields'] ) ) as $key ) {
-		$clean[ $key ] = sanitize_text_field( $data[ $key ] ?? '' );
+		$clean[ $key ] = $is_parent && 'price' === $key ? '' : sanitize_text_field( $data[ $key ] ?? '' );
 	}
 	if ( isset( $_POST['sage_details_present'] ) ) {
 		$details = isset( $_POST['sage_details'] ) && is_array( $_POST['sage_details'] ) ? wp_unslash( $_POST['sage_details'] ) : array();
