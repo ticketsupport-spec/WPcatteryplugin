@@ -18,7 +18,7 @@ Profiles include role, availability, date of birth, color, breed, price (free te
 
 Published kittens are grouped by their mother/father pair. Parents appear above their offspring with connecting lines and names below the portraits. Kittens without known parents still appear, and parents without listed kittens have their own section. Draft/private cats never appear. Different litters with the same parents share a family group; dates of birth distinguish the kittens.
 
-Mark kittens **Sold** or **Pending** in their profile and update it: the portrait stays visible with the status overlaid. All cats, including sold/pending kittens and parents, keep their **Inquire** button.
+Mark kittens **Sold** or **Pending** in their profile and update it: the portrait stays visible with the status overlaid. Kittens keep their **Inquire** button; parent cards do not have one.
 
 ## Inquiries
 
