@@ -80,7 +80,7 @@ function cat_card( $cat, $parent_role = '' ) {
 				<?php
 				foreach ( $fields as $key => $label ) :
 					$value = cat_meta( $id, $key );
-					if ( '' === $value || ( $parent_role && 'price' === $key ) ) {
+					if ( '' === $value || ( $parent_role && in_array( $key, array( 'dob', 'price' ), true ) ) ) {
 						continue;
 					}
 					if ( 'dob' === $key ) {

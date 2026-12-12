@@ -1,5 +1,23 @@
 (function ($) {
 	'use strict';
+	const role = $('#sage-role');
+	const status = $('#sage-status');
+	if (role.length && status.length) {
+		let kittenStatus = role.val() === 'kitten' ? status.val() : 'available';
+		role.on('change', function () {
+			const isParent = role.val() === 'mother' || role.val() === 'father';
+			if (isParent) {
+				if (!status.prop('disabled')) {
+					kittenStatus = status.val();
+				}
+				status.val('unavailable').prop('disabled', true);
+			} else {
+				status.prop('disabled', false).val(kittenStatus);
+			}
+			$('[data-sage-parent-status]').prop('hidden', !isParent);
+			$('[data-sage-kitten-field]').prop('hidden', isParent).find('input').prop('disabled', isParent);
+		}).trigger('change');
+	}
 	$('[data-sage-media]').each(function () {
 		const container = $(this);
 		container.find('[data-choose]').on('click', function () {

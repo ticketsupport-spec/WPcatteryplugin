@@ -94,6 +94,18 @@ try {
 	save_profile( $sibling, array( 'mother' => $mother, 'father' => $father, 'status' => 'pending' ) );
 	expect( 'sold' === cat_meta( $kitten, 'status' ), 'A kitten status must save.' );
 	expect( 'Green' === cat_meta( $kitten, 'eye-color' ), 'Custom fields must save on a cat.' );
+	foreach ( array( $mother => 'mother', $father => 'father' ) as $parent_id => $role ) {
+		save_profile( $parent_id, array( 'role' => $role, 'status' => 'available', 'dob' => 'invalid', 'price' => '$2,000' ) );
+		expect( 'unavailable' === cat_meta( $parent_id, 'status' ) && '' === cat_meta( $parent_id, 'dob' ) && '' === cat_meta( $parent_id, 'price' ), 'Parents must save as unavailable without a date of birth or price.' );
+		expect( 'Silver' === cat_meta( $parent_id, 'color' ), 'Parent profiles must save other fields.' );
+	}
+	unset( $_POST['sage']['status'], $_POST['sage']['dob'], $_POST['sage']['price'] );
+	SageCattery\save_cat( $father );
+	expect( 'unavailable' === cat_meta( $father, 'status' ), 'Parents must save when the disabled status and fields are omitted.' );
+	save_profile( $sibling, array( 'role' => 'father' ) );
+	expect( 'unavailable' === cat_meta( $sibling, 'status' ) && '' === cat_meta( $sibling, 'dob' ) && '' === cat_meta( $sibling, 'price' ), 'Changing a kitten to a parent must clear its date of birth and price.' );
+	save_profile( $sibling, array( 'mother' => $mother, 'father' => $father, 'status' => 'pending' ) );
+	expect( 'pending' === cat_meta( $sibling, 'status' ) && '2026-04-12' === cat_meta( $sibling, 'dob' ) && '$2,000' === cat_meta( $sibling, 'price' ), 'Kittens must retain their normal profile fields.' );
 	save_profile( $kitten, array( 'mother' => $mother, 'father' => $father, 'status' => 'sold' ) );
 	$_POST['sage_details_present'] = '1';
 	$_POST['sage_details'] = array( 'label' => array( 'Toe count', 'Paw type', '' ), 'value' => array( '24', 'Polydactyl', '' ) );
@@ -126,6 +138,12 @@ try {
 	expect( str_contains( $card, 'Eye color' ) && str_contains( $card, 'Green' ), 'Extra fields must render.' );
 	expect( str_contains( $card, 'Toe count' ) && str_contains( $card, '24' ) && str_contains( $card, 'Polydactyl' ), 'Per-cat details must render on the profile.' );
 	expect( ! str_contains( $card, '<script>' ) && str_contains( $card, '&lt;script&gt;' ), 'Public profile values must be escaped.' );
+	update_post_meta( $mother, '_sage_dob', '2020-01-01' );
+	update_post_meta( $mother, '_sage_price', '$1,000' );
+	ob_start();
+	SageCattery\cat_card( get_post( $mother ), 'Mother' );
+	$parent_card = ob_get_clean();
+	expect( ! str_contains( $parent_card, 'Date of birth' ) && ! str_contains( $parent_card, '$1,000' ), 'Legacy parent dates of birth and prices must not appear on their cards.' );
 	$cats   = array_map( 'get_post', array( $mother, $father, $kitten, $sibling ) );
 	$groups = SageCattery\family_groups( $cats );
 	expect( 1 === count( $groups ) && 2 === count( reset( $groups )['kittens'] ), 'Siblings must share their parent family group.' );

@@ -14,7 +14,7 @@ No separate database, custom tables, or manual SQL setup is needed. Activation i
 
 ## Cat profiles & family trees
 
-Profiles include role, availability, date of birth, color, breed, price (free text including currency), and mother/father relationships. Add shared field labels, one per line, in **Appearance & Settings**; they become editable fields on every cat. Removing a shared label hides its values without deleting them; renaming it creates a new field. On an individual cat, use **Information for this cat** to add label/value pairs such as Eye color: Green, Toe count: 24, or Paw type: Polydactyl. Clear both boxes or use Remove to delete a detail.
+Profiles include role, availability, date of birth, color, breed, price (free text including currency), and mother/father relationships. Mothers and fathers are automatically unavailable and have no date of birth or price; saving a parent clears any previously saved values for those fields. Add shared field labels, one per line, in **Appearance & Settings**; they become editable fields on every cat. Removing a shared label hides its values without deleting them; renaming it creates a new field. On an individual cat, use **Information for this cat** to add label/value pairs such as Eye color: Green, Toe count: 24, or Paw type: Polydactyl. Clear both boxes or use Remove to delete a detail.
 
 Published kittens are grouped by their mother/father pair. Parents appear above their offspring with connecting lines and names below the portraits. Kittens without known parents still appear, and parents without listed kittens have their own section. Draft/private cats never appear. Different litters with the same parents share a family group; dates of birth distinguish the kittens.
 
