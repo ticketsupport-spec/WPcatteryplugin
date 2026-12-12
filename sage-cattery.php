@@ -35,6 +35,7 @@ function defaults() {
 		'border'       => 1,
 		'padding'      => 8,
 		'email'        => get_option( 'admin_email' ),
+		'custom_css'   => '',
 		'extra_fields' => array(),
 		'nav_pages'    => array(),
 	);

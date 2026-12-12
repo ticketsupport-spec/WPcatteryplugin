@@ -72,9 +72,12 @@ try {
 	$options['border']       = 99;
 	$options['padding']      = -5;
 	$options['nav_enabled']  = array();
+	$options['custom_css']   = ".sage-card { color: red; }\n</style><script>alert(1)</script>";
 	$clean                   = SageCattery\sanitize_settings( $options );
 	expect( 12 === $clean['border'] && 0 === $clean['padding'], 'Image spacing must be bounded.' );
 	expect( array( 'eye-color' => 'Eye color', 'registration' => 'Registration' ) === $clean['extra_fields'], 'Custom field labels must be sanitized and reserved keys excluded.' );
+	expect( str_contains( $clean['custom_css'], '.sage-card { color: red; }' ) && ! str_contains( $clean['custom_css'], '<' ), 'Custom CSS must retain rules without allowing HTML tags.' );
+	$options['custom_css'] = ".sage-card { color: red; }\n.sage-card::before { content: \"Cat's paw\"; }";
 	$options['extra_fields'] = "Eye color";
 	$options['enabled']      = 1;
 	$options['name']         = 'Willow & Fern Test Cattery';
@@ -91,6 +94,16 @@ try {
 	save_profile( $sibling, array( 'mother' => $mother, 'father' => $father, 'status' => 'pending' ) );
 	expect( 'sold' === cat_meta( $kitten, 'status' ), 'A kitten status must save.' );
 	expect( 'Green' === cat_meta( $kitten, 'eye-color' ), 'Custom fields must save on a cat.' );
+	save_profile( $kitten, array( 'mother' => $mother, 'father' => $father, 'status' => 'sold' ) );
+	$_POST['sage_details_present'] = '1';
+	$_POST['sage_details'] = array( 'label' => array( 'Toe count', 'Paw type', '' ), 'value' => array( '24', 'Polydactyl', '' ) );
+	SageCattery\save_cat( $kitten );
+	expect( array( array( 'label' => 'Toe count', 'value' => '24' ), array( 'label' => 'Paw type', 'value' => 'Polydactyl' ) ) === get_post_meta( $kitten, '_sage:detail-pairs', true ), 'Per-cat details must save and ignore empty rows.' );
+	$_POST['sage_details'] = array( 'label' => array( 'Toe count' ), 'value' => array( '' ) );
+	$_POST['sage']['status'] = 'available';
+	SageCattery\save_cat( $kitten );
+	expect( 'sold' === cat_meta( $kitten, 'status' ) && 2 === count( get_post_meta( $kitten, '_sage:detail-pairs', true ) ), 'Incomplete details must not partially overwrite the profile.' );
+	expect( '' === get_post_meta( $sibling, '_sage:detail-pairs', true ), 'Individual details must not be shared with other cats.' );
 	save_profile( $kitten, array( 'dob' => '2026-02-31' ) );
 	expect( '2026-04-12' === cat_meta( $kitten, 'dob' ) && 'sold' === cat_meta( $kitten, 'status' ), 'Invalid dates must not partially overwrite the profile.' );
 	save_profile( $kitten, array( 'mother' => $father ) );
@@ -111,6 +124,7 @@ try {
 	$card = ob_get_clean();
 	expect( str_contains( $card, 'sage-badge-sold' ) && str_contains( $card, '<img' ), 'A sold kitten must retain its photo and show an overlay.' );
 	expect( str_contains( $card, 'Eye color' ) && str_contains( $card, 'Green' ), 'Extra fields must render.' );
+	expect( str_contains( $card, 'Toe count' ) && str_contains( $card, '24' ) && str_contains( $card, 'Polydactyl' ), 'Per-cat details must render on the profile.' );
 	expect( ! str_contains( $card, '<script>' ) && str_contains( $card, '&lt;script&gt;' ), 'Public profile values must be escaped.' );
 	$cats   = array_map( 'get_post', array( $mother, $father, $kitten, $sibling ) );
 	$groups = SageCattery\family_groups( $cats );
@@ -136,6 +150,7 @@ try {
 	if ( getenv( 'WP_BASE_URL' ) ) {
 		list( $status, $html ) = request( '/' );
 		expect( 200 === $status && str_contains( $html, 'Willow &amp; Fern Test Cattery' ), 'The plugin must take over the front page.' );
+		expect( str_contains( $html, '.sage-card { color: red; }' ) && str_contains( $html, "Cat's paw" ), 'Custom CSS must appear on the storefront with quotes intact.' );
 		expect( str_contains( $html, 'sage-badge-pending' ) && str_contains( $html, 'sage-badge-sold' ), 'Sold and pending kittens must both stay visible.' );
 		expect( ! str_contains( $html, 'Test Secret Kitten' ), 'The HTML must not expose draft cats.' );
 		expect( str_contains( $html, 'Their kittens' ) && str_contains( $html, 'Test Dad Jasper' ), 'The page must render parents and their offspring.' );
